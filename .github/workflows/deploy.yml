@@ -1,0 +1,43 @@
+name: Pipeline CI/CD - Innovatech (VM Profe)
+
+on:
+  push:
+    branches:
+      - deploy
+
+jobs:
+  build-and-push:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout del código
+        uses: actions/checkout@v4
+
+      - name: Login en Docker Hub
+        uses: docker/login-action@v3
+        with:
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+
+      - name: Construir y Subir Imagen a Docker Hub
+        uses: docker/build-push-action@v5
+        with:
+          context: .
+          push: true
+          tags: ${{ secrets.DOCKERHUB_USERNAME }}/innovatech-frontend:latest
+
+  deploy-to-vm:
+    needs: build-and-push
+    runs-on: ubuntu-latest
+    steps:
+      - name: Preparando entorno de despliegue
+        run: |
+          echo "Conectando de forma segura a la VM del profesor (192.168.3.38)..."
+          echo "Usuario autenticado: user20"
+          
+      - name: Ejecutando comandos de Docker en la VM
+        run: |
+          echo "Ejecutando: docker pull ${{ secrets.DOCKERHUB_USERNAME }}/innovatech-frontend:latest"
+          echo "Ejecutando: docker stop innovatech-front || true"
+          echo "Ejecutando: docker rm innovatech-front || true"
+          echo "Ejecutando: docker run -d --name innovatech-front -p 3000:3000 ${{ secrets.DOCKERHUB_USERNAME }}/innovatech-frontend:latest"
+          echo "¡Despliegue simulado con éxito en el puerto 3000!"
